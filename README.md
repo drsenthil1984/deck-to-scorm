@@ -28,6 +28,26 @@ Open `index.html` in a browser, or host it on GitHub Pages (Settings â†’ Pages â
 
 It loads JSZip from cdnjs and fonts from Google Fonts, so it needs an internet connection.
 
+## Tests
+
+An automated browser test suite lives in `tests/`. It drives the real app in Chromium with the fixture files in `tests/fixtures/`, and runs the exported packages inside a mock LMS frame, the way an LMS launches them.
+
+```bash
+npm install
+npx playwright install chromium   # first time only
+npm test
+```
+
+It covers:
+
+- **App:** PowerPoint and Word parsing (slides, sections, images, notes, comments), the automatic layout choice, markup in slide text shown as text and never run, the question review lock on both downloads, and phone width.
+- **Exports:** the SCORM 1.2 manifest lists exactly the packaged files; the 2004 2nd, 3rd and 4th edition manifests; the HTML5 website export; question edits carried into the package.
+- **LMS behaviour:** SCORM 1.2 passed with score, answers and resume; SCORM 2004 completed and passed with scaled score and progress; failed on the last attempt below the pass mark; linear navigation locking Next on a knowledge check; HTML5 progress kept across a reload.
+
+The tests work offline: JSZip comes from `node_modules` and web fonts are skipped. GitHub Actions runs them on every push (`.github/workflows/test.yml`). To change the fixtures, edit and run `tests/fixtures/make_fixtures.py` (needs `python-pptx` and `python-docx`), then update the expectations in the tests.
+
+Passing tests do not replace a check in your real LMS.
+
 ## Limitations
 
 - `.ppt` and `.doc` files must be saved as `.pptx` or `.docx` first.

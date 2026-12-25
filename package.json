@@ -1,0 +1,13 @@
+{
+  "name": "deck-to-scorm",
+  "private": true,
+  "description": "Browser app that turns PowerPoint and Word files into SCORM courses",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "fixtures": "python3 tests/fixtures/make_fixtures.py"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1",
+    "playwright": "1.63.0"
+  }
+}
