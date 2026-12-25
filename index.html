@@ -112,6 +112,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--em);flex:none}
 .rvbar .bar i{display:block;height:100%;background:var(--em);transition:width .3s}
 .gate{margin-top:12px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#f59f00 16%,var(--bg));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .gate[hidden]{display:none}
+.btn.locked{opacity:.6;border-style:dashed}
+.tabs .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:6px;border-radius:99px;background:#f59f00;color:#1a1000;font-size:12px;font-weight:800}
 .cmts{margin-top:6px;font-size:13px}
 .cmts summary{cursor:pointer;font-weight:600;color:var(--mute)}
 .cmts p{margin:6px 0 0;padding:6px 10px;border-left:3px solid #f59f00;background:var(--panel);border-radius:0 8px 8px 0}
@@ -283,9 +285,9 @@ footer{border-top:1.5px solid var(--line);padding:18px 0 28px;color:var(--mute);
         <p class="hint" style="margin-bottom:12px">Not sure? SCORM 1.2 works in almost every LMS. Choose 2004 if your LMS asks for it.</p>
         <div class="vers" id="vers"></div>
         <div class="field" style="margin:14px 0 0"><label for="pkgName">Package file name</label><input type="text" id="pkgName"></div>
+        <div class="gate" id="gate" hidden><span id="gateTxt"></span><button class="btn sm" id="gateGo" type="button">Review questions</button></div>
         <button class="btn em big" id="dl" type="button" disabled>Download SCORM package</button>
         <button class="btn big" id="dlh" type="button" disabled style="margin-top:8px;min-height:48px;font-size:15px">Download HTML5 website (no LMS)</button>
-        <div class="gate" id="gate" hidden><span id="gateTxt"></span><button class="btn sm" id="gateGo" type="button">Review questions</button></div>
         <div class="prog" id="prog"><i></i></div>
         <div class="msg" id="msg" aria-live="polite"></div>
       </div>
@@ -1526,11 +1528,18 @@ function updateGate() {
   const list = allQs(), done = list.filter(x => x.q.ok).length, todo = list.length - done, ready = !!ST.built && ST.slides.length;
   $('#rvTxt').textContent = `Reviewed ${done} of ${list.length}`;
   $('#rvBar').style.width = (list.length ? done / list.length * 100 : 0) + '%';
-  $('#dl').disabled = $('#dlh').disabled = !ready || todo > 0;
-  $('#gate').hidden = !ready || !todo;
-  $('#gateTxt').textContent = `Review ${todo} more question${todo === 1 ? '' : 's'} to unlock downloads.`;
+  const locked = ready && todo > 0, need = `review ${todo} question${todo === 1 ? '' : 's'} first`;
+  $('#dl').disabled = $('#dlh').disabled = !ready;
+  [['#dl', 'Download SCORM package'], ['#dlh', 'Download HTML5 website (no LMS)']].forEach(([id, t]) => {
+    const b = $(id); b.classList.toggle('locked', locked); b.setAttribute('aria-disabled', locked);
+    b.textContent = locked ? `${t} \u00b7 ${need}` : t;
+  });
+  $('#gate').hidden = !locked;
+  $('#gateTxt').textContent = `Downloads unlock once every question is checked. Tick \u201cI reviewed\u201d on ${todo} more question${todo === 1 ? '' : 's'} in the Assessment tab.`;
+  const tab = $('[data-tab=quiz]'); tab.innerHTML = 'Assessment' + (locked ? `<span class="cnt" aria-label="${todo} to review">${todo}</span>` : '');
 }
-$('#gateGo').onclick = () => { $('[data-tab=quiz]').click(); $('#qlist').scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = $('.qi:not(.ok)'); if (f) { f.scrollIntoView({ block: 'nearest' }); f.querySelector('textarea')?.focus({ preventScroll: true }); } };
+const goReview = () => { $('[data-tab=quiz]').click(); $('#qlist').scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = $('.qi:not(.ok)'); if (f) { f.scrollIntoView({ block: 'nearest' }); f.querySelector('textarea')?.focus({ preventScroll: true }); } };
+$('#gateGo').onclick = goReview;
 $('#regen').onclick = () => { ST.seed++; regenerate(); mount(false); toast('Fresh set of questions generated'); };
 
 /* ---------- stats + export info ---------- */
@@ -1644,7 +1653,7 @@ ${font}<link rel="stylesheet" href="player.css">
 }
 async function exportPkg(html5) {
   if (!window.JSZip) { toast('The zip library did not load. Check your connection and reload.'); return; }
-  if (allQs().some(x => !x.q.ok)) { updateGate(); toast('Review every question first'); return; }
+  if (allQs().some(x => !x.q.ok)) { updateGate(); goReview(); toast('Tick \u201cI reviewed\u201d on each question to unlock downloads'); return; }
   const btn = html5 ? $('#dlh') : $('#dl'), msg = $('#msg'), prog = $('#prog');
   btn.disabled = true; msg.textContent = 'Building ' + (html5 ? 'HTML5 website' : 'package') + '\u2026'; prog.style.display = 'block';
   try {
